@@ -1,38 +1,37 @@
 # SCRE-Grade: Pretrained Model Weights & Testing Instructions
 
-This package provides the pretrained **SCRE-Grade** model weights (serialized as a standalone TorchScript binary), a lightweight testing script, illustrative paired UAV RGB–TIR demo samples, and step-by-step testing instructions accompanying the manuscript:
+This repository provides the pretrained **SCRE-Grade** model weights (compiled as a standalone TorchScript binary), an unlabeled numerical reference bank, a lightweight inference script, and step-by-step testing instructions accompanying the manuscript:
 
 > **SCRE-Grade: Label-Free ordinal phenotyping of rice blast severity through self-supervised learning from UAV RGB-TIR imagery**
 
+To respect the copyright and CC BY-NC-ND 4.0 license of the original benchmark dataset, **no raw images from the UVI-RBR dataset are redistributed in this repository**. Reviewers and users can download the public UVI-RBR dataset directly from the original authors' Figshare repository (Section 3) and combine it with the pretrained weights provided here to reproduce the exact manuscript results (**95.37% OA**).
+
 ---
 
-## 1. Package Structure
+## 1. Repository Structure
 
 ```text
 SCRE-Grade-Review-Package/
-├── README.md                      # Testing instructions (this file)
+├── README.md                      # Dataset download & testing instructions (this file)
 ├── requirements.txt               # Minimal Python dependencies
-├── test_scre_grade.py             # Single-command testing & label-free inference runner
-├── weights/
-│   ├── scre_grade_liuyang.pt      # Compiled TorchScript SCRE-Grade backbone weights (~47.8 MB; 95.37% OA)
-│   ├── inference_reference.pt     # Frozen label-free standardization, PCA(16), and ordered Ward centroids (~35 KB)
-│   └── SHA256SUMS.txt             # SHA-256 checksums for integrity verification
-└── sample_data/
-    └── liuyang_demo/              # 18 illustrative paired RGB-TIR patches (6 DL1, 6 DL2, 6 DL3)
+├── test_scre_grade.py             # Single-command label-free inference & evaluation runner
+└── weights/
+    ├── scre_grade_liuyang.pt      # Compiled TorchScript SCRE-Grade backbone (~47.8 MB)
+    ├── inference_reference.pt     # Unlabeled numerical reference bank (422 train+val embeddings & 5 scalar cues, ~855 KB; no raw images or labels)
+    └── SHA256SUMS.txt             # SHA-256 checksums for integrity verification
 ```
 
 ---
 
-## 2. Pretrained Model Weights
+## 2. Environment Setup
 
-`weights/scre_grade_liuyang.pt` packages the trained 229-tensor SCRE backbone in standalone **TorchScript** format (`torch.jit.load`), allowing direct testing without requiring full training or architecture source code:
+Python 3.9–3.12 is recommended. CPU execution is fully supported and completes in a few seconds (no GPU or `torchvision` required).
 
-| File | Description | Manuscript Test Performance |
-| :--- | :--- | :--- |
-| `weights/scre_grade_liuyang.pt` | Pretrained SCRE-Grade backbone trained without severity labels on the Liuyang dataset | OA = **95.37%**, Macro Recall = **96.45%**, Macro F1 = **96.54%**, Kappa = **0.9208** (108 test samples) |
-| `weights/inference_reference.pt` | Frozen label-free inference reference tensors (feature standardization, 16-dim PCA projector, ordered Ward centroids, and RGB severity prior) | Fitted purely on unlabeled training samples (`weights_only=True` safe) |
+```bash
+pip install -r requirements.txt
+```
 
-Verify file integrity if desired:
+Verify weight integrity if desired:
 
 ```bash
 # Linux / macOS
@@ -44,62 +43,70 @@ Get-FileHash weights\scre_grade_liuyang.pt, weights\inference_reference.pt -Algo
 
 ---
 
-## 3. Environment Setup
+## 3. Download the Public Benchmark Dataset (UVI-RBR)
 
-Python 3.9–3.12 is recommended. CPU execution is fully supported and completes in a few seconds (no GPU or `torchvision` required).
+The primary UAV visible–thermal infrared benchmark dataset (**UVI-RBR**, 530 rice plots: 370 train / 52 val / 108 test across DL1–DL3) was published by Huang et al. (2026):
 
-```bash
-pip install -r requirements.txt
-```
+- **Dataset Paper**: Huang, H., Zhou, Z., Guo, T., Yang, A., Zhuang, J., Tan, Z., Fang, M., & Tang, Y. (2026). *A parallel resnet-transformer and cross-modal attention network for identification of rice blast resistance using UAV-based visible-infrared imagery*. **Plant Phenomics**, 8, 100191. https://doi.org/10.1016/j.plaphe.2026.100191
+- **Official Dataset Download (Figshare)**: https://doi.org/10.6084/m9.figshare.30585938
 
----
-
-## 4. Quick-Start Testing (Bundled Illustrative Demo Samples)
-
-Run the following single command from the package root:
-
-```bash
-python test_scre_grade.py --device cpu
-```
-
-This command performs the label-free inference workflow:
-1. Loads the compiled TorchScript model (`weights/scre_grade_liuyang.pt`) and frozen label-free reference tensors (`weights/inference_reference.pt`).
-2. Loads paired RGB (`visual3/`) and TIR (`red3/`) patches, resizes them to `64 × 64`, and applies channel-wise normalization.
-3. Extracts frozen 512-dimensional backbone representations across 4 test-time views (`id`, `hflip`, `vflip`, `hvflip`).
-4. Projects representations into the 16-dimensional PCA space and assigns ordinal severity grades (`DL1: Mild`, `DL2: Moderate`, `DL3: Severe`) using the label-free ordered Ward centroids and RGB severity prior. *(Pass `--transductive` to re-fit PCA and Ward clustering directly on a larger custom unlabeled batch.)*
-5. Saves outputs under `outputs/scre_grade_test/`:
-   - `predictions.csv`: per-sample predicted ordinal grade, RGB severity evidence score, and post-hoc match (if optional reference labels exist);
-   - `backbone_features.npy`: extracted `N × 512` frozen SCRE representations;
-   - `summary.json`: model SHA-256, grade distribution, and post-hoc evaluation metrics (when optional reference labels are supplied).
-
-> **Note on Demo vs. Full-Dataset Metrics**: The bundled 18-sample demo subset (`sample_data/liuyang_demo`) is a lightweight illustrative set designed to verify model loading, feature extraction, and label-free grading out of the box on CPU. The reported manuscript performance (95.37% OA, 96.45% Macro Recall, 96.54% Macro F1, 0.9208 Kappa) was evaluated on the complete 108-sample Liuyang test set with full transductive boundary refinement.
-
----
-
-## 5. Testing on Custom Paired UAV RGB–TIR Data
-
-Prepare a directory containing spatially aligned RGB and TIR image patches in two subfolders:
+Download and extract the UVI-RBR archive locally so that your dataset directory contains the paired RGB (`visual3/`) and TIR (`red3/`) image folders along with the split file (`test.txt`, plus `train.txt` and `val.txt`):
 
 ```text
-my_field_patches/
-├── visual3/    # RGB patches (e.g., v-001.png, v-002.png, ... or 001.png, 002.png, ...)
-└── red3/       # Paired TIR patches (e.g., r-001.png, r-002.png, ... or 001.png, 002.png, ...)
+/path/to/UVI-RBR/
+├── visual3/      # Paired UAV RGB plot patches (v-*.png)
+├── red3/         # Paired UAV TIR plot patches (r-*.png)
+├── train.txt     # Unlabeled training split IDs (370 plots)
+├── val.txt       # Unlabeled validation split IDs (52 plots)
+└── test.txt      # Evaluation split (108 plots)
 ```
-
-Run label-free grading without any ground-truth labels:
-
-```bash
-python test_scre_grade.py \
-  --data-dir /path/to/my_field_patches \
-  --device cpu \
-  --output-dir outputs/my_field_results
-```
-
-If you also want post-hoc metric computation, provide an optional `--sample-list labels.txt` file with lines formatted as `<sample_id> <grade>` (`0` = DL1 Mild, `1` = DL2 Moderate, `2` = DL3 Severe). Labels are strictly excluded from feature extraction, clustering, and cluster ordering.
 
 ---
 
-## 6. Data Availability Statement
+## 4. Reproduce Manuscript Results on UVI-RBR (95.37% OA)
 
-- **Model weights & testing instructions**: Provided in this package for peer review and reproducibility.
-- **Primary dataset**: The Liuyang UAV RGB–TIR dataset was originally collected by Huang et al. (2026) (*Plant Phenomics*, 100191) and is available from the original authors upon reasonable request.
+Run the following single command from the repository root, pointing `--data-dir` to your extracted UVI-RBR folder:
+
+```bash
+python test_scre_grade.py --data-dir /path/to/UVI-RBR --device cpu
+```
+
+*(Optional)* To recompute the unlabeled 422-sample reference bank directly from your local `train.txt` and `val.txt` images instead of loading `weights/inference_reference.pt`, add `--recompute-reference`:
+
+```bash
+python test_scre_grade.py --data-dir /path/to/UVI-RBR --recompute-reference --device cpu
+```
+
+### Expected Output on the 108-Sample UVI-RBR Test Set
+
+Reference labels in `test.txt` are strictly excluded from feature extraction, clustering, boundary graph refinement, and ordinal grade alignment; they are read solely for post-hoc metric reporting:
+
+| Metric | Expected Result |
+| :--- | :--- |
+| **Overall Accuracy (OA)** | **95.37%** (103 / 108) |
+| **Macro Recall** | **96.45%** |
+| **Macro F1-score** | **96.54%** |
+| **Cohen's Kappa** | **0.9208** |
+| **Confusion Matrix (DL1 / DL2 / DL3)** | `[[50, 0, 0], [5, 42, 0], [0, 0, 11]]` |
+
+Outputs are saved under `outputs/scre_grade_test/`:
+- `predictions.csv`: per-sample predicted ordinal grade (`DL1`–`DL3`), RGB severity evidence score, and post-hoc match;
+- `backbone_features.npy`: extracted `N × 512` frozen SCRE representations;
+- `summary.json`: model SHA-256 checksum, predicted grade distribution, and post-hoc evaluation metrics.
+
+---
+
+## 5. Testing on Custom Unlabeled UAV RGB–TIR Patches
+
+Prepare any directory containing spatially aligned RGB (`visual3/`) and TIR (`red3/`) patches (use `--rgb-dir` / `--ir-dir` for custom subfolder names) and run label-free transductive grading:
+
+```bash
+python test_scre_grade.py --data-dir /path/to/custom_patches --transductive --device cpu --output-dir outputs/custom_results
+```
+
+---
+
+## 6. Data Availability & Citation
+
+- **Pretrained weights & testing instructions**: Hosted in this repository for peer review and reproducibility.
+- **Public benchmark dataset (UVI-RBR)**: Available from Figshare at https://doi.org/10.6084/m9.figshare.30585938. Please cite Huang et al. (2026) (*Plant Phenomics* 8, 100191) when using the UVI-RBR dataset.
