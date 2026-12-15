@@ -4,7 +4,7 @@ This repository provides the pretrained **SCRE-Grade** model weights (compiled a
 
 > **SCRE-Grade: Label-Free ordinal phenotyping of rice blast severity through self-supervised learning from UAV RGB-TIR imagery**
 
-To respect the copyright and CC BY-NC-ND 4.0 license of the original benchmark dataset, **no raw images from the UVI-RBR dataset are redistributed in this repository**. Reviewers and users can download the public UVI-RBR dataset directly from the original authors' Figshare repository (Section 3) and combine it with the pretrained weights provided here to reproduce the exact manuscript results (**95.37% OA**).
+To respect the copyright and CC BY-NC-ND 4.0 license of the original benchmark dataset, **no raw images from the UVI-RBR dataset are redistributed in this repository**. Users and researchers can download the public UVI-RBR dataset directly from the original authors' Figshare repository (Section 3) and combine it with the pretrained weights provided here to reproduce the exact manuscript results (**95.37% OA**).
 
 ---
 
@@ -108,5 +108,5 @@ python test_scre_grade.py --data-dir /path/to/custom_patches --transductive --de
 
 ## 6. Data Availability & Citation
 
-- **Pretrained weights & testing instructions**: Hosted in this repository for peer review and reproducibility.
+- **Pretrained weights & testing instructions**: Hosted in this repository for reproducibility and testing.
 - **Public benchmark dataset (UVI-RBR)**: Available from Figshare at https://doi.org/10.6084/m9.figshare.30585938. Please cite Huang et al. (2026) (*Plant Phenomics* 8, 100191) when using the UVI-RBR dataset.
